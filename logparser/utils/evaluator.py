@@ -47,7 +47,7 @@ def evaluate(groundtruth, parsedresult):
             precision, recall, f_measure, accuracy
         )
     )
-    return f_measure, accuracy
+    return precision, recall, f_measure, accuracy
 
 
 def get_accuracy(series_groundtruth, series_parsedlog, debug=False):

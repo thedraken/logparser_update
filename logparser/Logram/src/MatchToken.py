@@ -4,10 +4,10 @@ https://github.com/BlueLionLogram/Logram/tree/master/Evaluation
 """
 
 import hashlib
-import regex as re
-import pandas as pd
 import os
-from .Common import regexGenerator
+
+import pandas as pd
+import regex as re
 
 
 def tripleMatch(tokens, triDictionaryList, triThreshold):
@@ -89,8 +89,9 @@ def tokenMatch(
     structured_log_lines = []
     template_lines = []
     assert len(allTokensList) == len(allMessageList)
-    for tokens in allTokensList:
-        index = allTokensList.index(tokens)
+    #    for tokens in allTokensList:
+    #        index = allTokensList.index(tokens)
+    for index, tokens in enumerate(allTokensList):
         indexList = tripleMatch(tokens, triDictionaryList, triThreshold)
         dynamicIndex = doubleMatch(
             tokens, indexList, doubleDictionaryList, doubleThreshold, len(tokens)

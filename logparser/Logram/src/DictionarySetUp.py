@@ -15,10 +15,13 @@ def dictionaryBuilder(log_format, logFile, rex):
 
     regex = regexGenerator(log_format)
 
+    line_number = 0
     for line in open(logFile, "r"):
+        line_number += 1
+        print(f"Working on: {line_number} for file: {logFile}")
         tokens, message = tokenSpliter(line, regex, rex)
         allMessageList.append(message)
-        if tokens == None:
+        if tokens is None:
             pass
         else:
             allTokenList.append(tokens)
