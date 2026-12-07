@@ -15,14 +15,15 @@ MyRegex = [
 def preprocess(logLine, specialRegex):
     line = logLine
     for regex in specialRegex:
-        line = re.sub(regex, "<*>", " " + logLine)
+        line = re.sub(regex, "<*>", " " + line)
     return line
 
 
 def tokenSpliter(logLine, regex, specialRegex):
     match = regex.search(logLine.strip())
     # print(match)
-    if match == None:
+    message = None
+    if match is None:
         tokens = None
         pass
     else:
