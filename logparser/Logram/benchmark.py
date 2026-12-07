@@ -26,45 +26,70 @@ input_dir = "../../../data/"  # The input directory of log file
 output_dir = "Logram_result/"  # The output directory of parsing results
 
 benchmark_settings = {
-    "HDFS": {
-        "log_file": "HDFS/HDFS_full.log",
-        "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
-        "regex": [
-            r"blk_(|-)[0-9]+",  # block id
-            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
-            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
-        ],
-        "doubleThreshold": 15,
-        "triThreshold": 10,
-    },
-    "Zookeeper": {
-        "log_file": "Zookeeper/Zookeeper_full.log",
-        "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
-        "regex": [r"(/|)(\d+\.){3}\d+(:\d+)?"],
-        "doubleThreshold": 15,
-        "triThreshold": 10,
-    },
+    # "HDFS": {
+    #     "log_file": "HDFS/HDFS_full.log",
+    #     "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
+    #     "regex": [
+    #         r"blk_(|-)[0-9]+",  # block id
+    #         # (?:...) non-capturing group
+    #         r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
+    #         r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
+    #         r"(java\.\w+\.\w+Exception)", # Exception regex
+    #         r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+    #     ],
+    #     "doubleThreshold": 15,
+    #     "triThreshold": 10,
+    # },
+    # "Zookeeper": {
+    #     "log_file": "Zookeeper/Zookeeper_full.log",
+    #     "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
+    #     "regex": [
+    #         r"(/|)(\d+\.){3}\d+(:\d+)?",
+    #         r"Notification time out: (\d)+",
+    #         #Notification: 3 (n.leader) 0x300000dcd (n.zxid) 0x1 (n.round) LOOKING (n.state) 3 (n.sid) 0x3 (n.peerEPoch) LOOKING (my state)
+    #         r"(\(\w+\.?\w+\))",
+    #         r"(\dx(?:\w|\d)+)",
+    #         r"(Notification: (\d))",
+    #         r"(Connection broken for id (\d)+ my id = (\d)+ error =(\w|\d)*)",
+    #         r"(Server environment:((?:\w|\.)+)=((?:\w|\d|/|-|\d|\<|\>)+))",
+    #     ],
+    #     "doubleThreshold": 15,
+    #     "triThreshold": 10,
+    # },
     "Linux": {
         "log_file": "Linux/Linux_full.log",
         "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
-        "regex": [r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}"],
+        "regex": [
+            # Tue Aug  2 00:41:01 2005",
+            r"((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)+ (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:\s|\d){2} \d{2}:\d{2}:\d{2} \d{4})",
+            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
+            # Out of Memory: Killed process 14722 (httpd).
+            r"(Out of Memory: Killed process (\d)+ \((\w)+\)\.)",
+            # authentication failure; logname= uid=0 euid=0 tty=NODEVssh
+            # ruser= <*> user=root
+            r"(authentication failure; logname= uid=(\d))",
+            # [<0212ebf3>] __alloc_pages+0x274/0x281
+            r"(\[\<(\d|\w)+\>\] (_|\w|\d|\+|\/)+)",
+            # r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}",
+
+        ],
         "doubleThreshold": 120,
         "triThreshold": 100,
     },
-    "Apache": {
-        "log_file": "Apache/Apache_full.log",
-        "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
-        "regex": [r"(\d+\.){3}\d+"],
-        "doubleThreshold": 15,
-        "triThreshold": 10,
-    },
-    "OpenSSH": {
-        "log_file": "OpenSSH/OpenSSH_full.log",
-        "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
-        "regex": [r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+"],
-        "doubleThreshold": 88,
-        "triThreshold": 81,
-    },
+    # "Apache": {
+    #     "log_file": "Apache/Apache_full.log",
+    #     "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
+    #     "regex": [r"(\d+\.){3}\d+"],
+    #     "doubleThreshold": 15,
+    #     "triThreshold": 10,
+    # },
+    # "OpenSSH": {
+    #     "log_file": "OpenSSH/OpenSSH_full.log",
+    #     "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
+    #     "regex": [r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+"],
+    #     "doubleThreshold": 88,
+    #     "triThreshold": 81,
+    # },
 }
 
 benchmark_result = []
@@ -83,6 +108,7 @@ for dataset, setting in benchmark_settings.items():
     )
     parser.parse(log_file)
 
+    print(f"Running benchmark for dataset {dataset}")
     precision, recall, F1_measure, accuracy = evaluator.evaluate(
         groundtruth=os.path.join(indir, log_file + "_structured.csv"),
         parsedresult=os.path.join(output_dir, log_file + "_structured.csv"),

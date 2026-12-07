@@ -16,6 +16,7 @@ copies or substantial portions of the Software.
 """
 
 import os
+
 from .DictionarySetUp import dictionaryBuilder
 from .MatchToken import tokenMatch
 
@@ -46,6 +47,7 @@ class LogParser:
             allTokenList,
             allMessageList,
         ) = dictionaryBuilder(self.log_format, log_file, self.rex)
+        print("Generating tokens: " + log_file)
         tokenMatch(
             allTokenList,
             doubleDictionaryList,

@@ -92,6 +92,7 @@ def tokenMatch(
     #    for tokens in allTokensList:
     #        index = allTokensList.index(tokens)
     for index, tokens in enumerate(allTokensList):
+        print(f"Working on index {index} and tokens {tokens}")
         indexList = tripleMatch(tokens, triDictionaryList, triThreshold)
         dynamicIndex = doubleMatch(
             tokens, indexList, doubleDictionaryList, doubleThreshold, len(tokens)

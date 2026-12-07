@@ -83,7 +83,10 @@ def get_accuracy(series_groundtruth, series_parsedlog, debug=False):
 
     accurate_pairs = 0
     accurate_events = 0  # determine how many lines are correctly parsed
+    current_event_index = 0
     for parsed_eventId in series_parsedlog_valuecounts.index:
+        current_event_index += 1
+        print(f"Processing event {current_event_index}")
         logIds = series_parsedlog[series_parsedlog == parsed_eventId].index
         series_groundtruth_logId_valuecounts = series_groundtruth[logIds].value_counts()
         error_eventIds = (
