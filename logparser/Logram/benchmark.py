@@ -50,10 +50,10 @@ def process_benchmark_setting(benchmark_settings, name: str):
         print(f"Took {time_difference_pre_processing} seconds to preprocess")
 
         start_time = datetime.now()
-        print(f"Running benchmark for dataset {dataset}")
+        print(f"Running benchmark for dataset {dataset} and {name}")
         precision, recall, F1_measure, accuracy = evaluator.evaluate(
             groundtruth=os.path.join(indir,
-                                     f"{log_file}_structured-{name}.csv"),
+                                     f"{log_file}_structured.csv"),
             parsedresult=os.path.join(output_dir,
                                       f"{log_file}_structured-{name}.csv"),
         )
