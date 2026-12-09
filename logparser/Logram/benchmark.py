@@ -55,7 +55,7 @@ def process_benchmark_setting(benchmark_settings, name: str):
             groundtruth=os.path.join(indir,
                                      f"{log_file}_structured.csv"),
             parsedresult=os.path.join(output_dir,
-                                      f"{log_file}_structured-{name}.csv"),
+                                      f"{log_file}-{name}_structured.csv"),
         )
         end_time = datetime.now()
 
@@ -92,31 +92,36 @@ benchmark_settings_orig = {
         "log_file": "HDFS/HDFS_full.log",
         "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
         "regex": [r"blk_-?\d+", r"(\d+\.){3}\d+(:\d+)?"],
-        "groupNum": 15,
+        "doubleThreshold": 15,
+        "triThreshold": 10,
     },
     "Zookeeper": {
         "log_file": "Zookeeper/Zookeeper_full.log",
         "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
         "regex": [r"(/|)(\d+\.){3}\d+(:\d+)?"],
-        "groupNum": 46,
+        "doubleThreshold": 15,
+        "triThreshold": 10,
     },
     "Linux": {
         "log_file": "Linux/Linux_full.log",
         "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
         "regex": [r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}"],
-        "groupNum": 25,
+        "doubleThreshold": 120,
+        "triThreshold": 100,
     },
     "Apache": {
         "log_file": "Apache/Apache_full.log",
         "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
         "regex": [r"(\d+\.){3}\d+"],
-        "groupNum": 8,
+        "doubleThreshold": 15,
+        "triThreshold": 10,
     },
     "OpenSSH": {
         "log_file": "OpenSSH/OpenSSH_full.log",
         "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
         "regex": [r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+"],
-        "groupNum": 40,
+        "doubleThreshold": 88,
+        "triThreshold": 81,
     },
 }
 
@@ -190,7 +195,7 @@ benchmark_settings = {
         "log_file": "OpenSSH/OpenSSH_full.log",
         "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
         "regex": [
-            r"(?:Failed password for invalid user (\d\w)+ from (\d\w)+ port (\d)+ ssh2)"
+            r"(?:Failed password for invalid user (\d\w)+ from (\d\w)+ port (\d)+ ssh2)",
             r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+",
         ],
         "doubleThreshold": 88,
