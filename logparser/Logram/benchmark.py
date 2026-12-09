@@ -30,12 +30,13 @@ benchmark_settings = {
         "log_file": "HDFS/HDFS_full.log",
         "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
         "regex": [
-            r"blk_(|-)[0-9]+",  # block id
-            # (?:...) non-capturing group
-            r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
-            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
-            r"(java\.\w+\.\w+Exception)",  # Exception regex
+            r"blk_-?\d+",  # block id
+            r"(/|)(\d+\.){3}\d+(:\d+)?",
+            # IP with optional leading / and :port
+            r"(?:/[\w.-]+){2,}",  # paths (keep the extension inside the match)
+            r"(?<=datanode\(s\) ).*",  # one or more target datanodes
             r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+            # standalone numbers
         ],
         "doubleThreshold": 15,
         "triThreshold": 10,
@@ -45,13 +46,17 @@ benchmark_settings = {
         "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
         "regex": [
             r"(/|)(\d+\.){3}\d+(:\d+)?",
-            r"Notification time out: (\d)+",
-            # Notification: 3 (n.leader) 0x300000dcd (n.zxid) 0x1 (n.round) LOOKING (n.state) 3 (n.sid) 0x3 (n.peerEPoch) LOOKING (my state)
-            r"(\(\w+\.?\w+\))",
-            r"(\dx(?:\w|\d)+)",
-            r"(Notification: (\d))",
-            r"(Connection broken for id (\d)+ my id = (\d)+ error =(\w|\d)*)",
-            r"(Server environment:((?:\w|\.)+)=((?:\w|\d|/|-|\d|\<|\>)+))",
+            # IP with optional leading / and :port
+            r"0x[0-9a-fA-F]+",  # session ids / zxids
+            r"(?<=Server environment:[\w.]+=).*",  # value only, keep the key
+            r"\S+(?= \((?:n\.\w+|my state)\))",
+            # Notification: <val> (n.leader) ...
+            r"(?<=[^A-Za-z0-9])\d+(?=ms\b)",  # 10000ms
+            r"(?<=\s)/\S+",  # file paths
+            r"(?<=log file: )\S+",  # log.100000001
+            r"(?<==)[^\s,)]*",  # key=value -> key=<*>
+            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+            # standalone numbers
         ],
         "doubleThreshold": 15,
         "triThreshold": 10,
@@ -60,20 +65,29 @@ benchmark_settings = {
         "log_file": "Linux/Linux_full.log",
         "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
         "regex": [
-            # Tue Aug  2 00:41:01 2005",
-            r"((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)+ (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:\s|\d){2} \d{2}:\d{2}:\d{2} \d{4})",
-            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
-            # Out of Memory: Killed process 14722 (httpd).
-            r"(?:Out of Memory: Killed process (\d)+ \((\w)+\)\.)",
-            # authentication failure; logname= uid=0 euid=0 tty=NODEVssh
-            # ruser= <*> user=root
-            r"(?:authentication failure; logname= uid=(\d))",
-            # gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0
-            r"(?:\w{1,3}id=(\d))",
-            # [<0212ebf3>] __alloc_pages+0x274/0x281
-            r"(\[\<(\d|\w)+\>\] (_|\w|\d|\+|\/)+)",
-            # r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}",
-
+            # Tue Aug  2 00:41:01 2005
+            r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) +\d{1,2} \d{2}:\d{2}:\d{2} \d{4}",
+            r"(/|)(\d+\.){3}\d+(:\d+)?",
+            # IP with optional leading / and :port
+            r"(?<=connection from \S+ )\([^)]*\)",
+            # connection from <ip> (<host>)
+            r"(?<==)[^\s,)]*",  # key=value -> key=<*>  (uid=0 euid=0 ...)
+            r"\[<[0-9a-f]+>\]",  # [<0212ebf3>]
+            r"\+0x[0-9a-f]+/0x[0-9a-f]+",  # __alloc_pages+0x274/0x281
+            r"(?<=Killed process )\d+ \([^)]*\)",
+            # Killed process 14722 (httpd)
+            r"(?<=session (?:opened|closed) for user )\S+",
+            r"(?<=session opened for user \S+ by ).*",
+            # (uid=0) / LOGIN(uid=0)
+            r"\S+(?= (?:startup|shutdown) (?:succeeded|failed))",
+            # <service> startup succeeded
+            r"(?<=device node )\S+",
+            r"(?<=audit\()[^)]*",
+            r"(?<=ALERT exited abnormally with )\S+",
+            r"(?<=listening on IPv4 interface )\S+",
+            r"(?<=check pass; user )\S+",
+            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+            # standalone numbers
         ],
         "doubleThreshold": 120,
         "triThreshold": 100,
@@ -82,11 +96,16 @@ benchmark_settings = {
         "log_file": "Apache/Apache_full.log",
         "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
         "regex": [
-            r"(\d+\.){3}\d+",
-            r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
-            # in scoreboard slot 0
-            r"(?:in scoreboard slot (\d){1,3})",
-            r"(?:mod_jk child workerEnv in error state (\d){1,2})",
+            r"(/|)(\d+\.){3}\d+(:\d+)?",
+            # IP with optional leading / and :port
+            r"(?<=: )/\S*",  # paths after ': '
+            r"(?<=creat(?:e|ing) )\S+",
+            # Can't create X / Factory error creating X
+            r"\([^()]*,[^()]*\)",  # (channel.jni, jni)
+            r"(?<=\s)-\d+$",
+            # trailing negative number (mod_jk child init 1 -2)
+            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+            # standalone numbers
         ],
         "doubleThreshold": 15,
         "triThreshold": 10,
@@ -95,8 +114,19 @@ benchmark_settings = {
         "log_file": "OpenSSH/OpenSSH_full.log",
         "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
         "regex": [
-            r"(?:Failed password for invalid user (\d\w)+ from (\d\w)+ port (\d)+ ssh2)"
-            r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+",
+            r"(/|)(\d+\.){3}\d+(:\d+)?",
+            # IP with optional leading / and :port
+            r"(?<=password for )invalid user(?= +from)",  # empty username
+            r"(?<=password for (?:invalid user )?)\S+(?= from)",  # username
+            r"(?<=[Ii]nvalid user )\S*(?= from| \[preauth\])",
+            r"(?<=failures for )\S+",
+            r"(?<=session (?:opened|closed) for user )\S+",
+            r"(?<=getaddrinfo for )\S+",
+            r"(?<=maps to )[^\s,]+",
+            r"(?<=identification ).*(?= from)",
+            r"(?<==)[^\s,)]*",  # key=value -> key=<*>
+            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+            # standalone numbers
         ],
         "doubleThreshold": 88,
         "triThreshold": 81,
