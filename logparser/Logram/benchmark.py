@@ -155,6 +155,8 @@ for dataset, setting in benchmark_settings.items():
     time_difference_pre_processing = (
                 end_time_pre_processing - start_time).total_seconds()
 
+    print(f"Took {time_difference_pre_processing} seconds to preprocess")
+
     start_time = datetime.now()
     print(f"Running benchmark for dataset {dataset}")
     precision, recall, F1_measure, accuracy = evaluator.evaluate(
@@ -164,6 +166,8 @@ for dataset, setting in benchmark_settings.items():
     end_time = datetime.now()
 
     time_difference = (end_time - start_time).total_seconds()
+
+    print(f"Took {time_difference} seconds to evaluate")
 
     benchmark_result.append([dataset,
                              precision,
