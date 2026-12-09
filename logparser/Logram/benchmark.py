@@ -16,6 +16,8 @@
 
 
 import sys
+from datetime import datetime
+
 sys.path.append("../../")
 from logparser.Logram import LogParser
 from logparser.utils import evaluator
@@ -135,6 +137,7 @@ benchmark_settings = {
 
 benchmark_result = []
 for dataset, setting in benchmark_settings.items():
+    start_time = datetime.now()
     print("\n=== Evaluation on %s ===" % dataset)
     indir = os.path.join(input_dir, os.path.dirname(setting["log_file"]))
     log_file = os.path.basename(setting["log_file"])
@@ -148,18 +151,36 @@ for dataset, setting in benchmark_settings.items():
         triThreshold=setting["triThreshold"],
     )
     parser.parse(log_file)
+    end_time_pre_processing = datetime.now()
+    time_difference_pre_processing = (
+                end_time_pre_processing - start_time).total_seconds()
 
+    start_time = datetime.now()
     print(f"Running benchmark for dataset {dataset}")
     precision, recall, F1_measure, accuracy = evaluator.evaluate(
         groundtruth=os.path.join(indir, log_file + "_structured.csv"),
         parsedresult=os.path.join(output_dir, log_file + "_structured.csv"),
     )
-    benchmark_result.append([dataset, precision, recall, F1_measure, accuracy])
+    end_time = datetime.now()
+
+    time_difference = (end_time - start_time).total_seconds()
+
+    benchmark_result.append([dataset,
+                             precision,
+                             recall,
+                             F1_measure,
+                             accuracy,
+                             time_difference_pre_processing,
+                             time_difference])
 
 print("\n=== Overall evaluation results ===")
-df_result = pd.DataFrame(benchmark_result, columns=["Dataset", "precision",
+df_result = pd.DataFrame(benchmark_result, columns=["Dataset",
+                                                    "precision",
                                                     "recall",
-                                                    "F1_measure", "Accuracy"])
+                                                    "F1_measure",
+                                                    "Accuracy",
+                                                    "Seconds_taken_pre_processing",
+                                                    "Seconds_taken_dataset"])
 df_result.set_index("Dataset", inplace=True)
 print(df_result)
 df_result.to_csv("Logram_bechmark_result.csv", float_format="%.6f")
