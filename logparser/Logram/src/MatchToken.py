@@ -80,11 +80,14 @@ def tokenMatch(
     outdir,
     log_file_basename,
     allMessageList,
+        name: str
 ):
     if not os.path.exists(outdir):
         os.makedirs(outdir)
-    template_file = os.path.join(outdir, log_file_basename + "_templates.csv")
-    structured_log_file = os.path.join(outdir, log_file_basename + "_structured.csv")
+    template_file = os.path.join(outdir, f"{log_file_basename}-{name}"
+                                         f"_templates.csv")
+    structured_log_file = os.path.join(outdir, f"{log_file_basename}-{name}"
+                                               f"_structured.csv")
 
     structured_log_lines = []
     template_lines = []

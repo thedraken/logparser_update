@@ -24,10 +24,182 @@ from logparser.utils import evaluator
 import os
 import pandas as pd
 
+
+def process_benchmark_setting(benchmark_settings, name: str):
+    print(f"Processing benchmark setting: {name}")
+    benchmark_result = []
+    for dataset, setting in benchmark_settings.items():
+        start_time = datetime.now()
+        print("\n=== Evaluation on %s ===" % dataset)
+        indir = os.path.join(input_dir, os.path.dirname(setting["log_file"]))
+        log_file = os.path.basename(setting["log_file"])
+
+        parser = LogParser(
+            log_format=setting["log_format"],
+            indir=indir,
+            outdir=output_dir,
+            rex=setting["regex"],
+            doubleThreshold=setting["doubleThreshold"],
+            triThreshold=setting["triThreshold"],
+        )
+        parser.parse(log_file, name)
+        end_time_pre_processing = datetime.now()
+        time_difference_pre_processing = (
+                end_time_pre_processing - start_time).total_seconds()
+
+        print(f"Took {time_difference_pre_processing} seconds to preprocess")
+
+        start_time = datetime.now()
+        print(f"Running benchmark for dataset {dataset}")
+        precision, recall, F1_measure, accuracy = evaluator.evaluate(
+            groundtruth=os.path.join(indir,
+                                     f"{log_file}_structured-{name}.csv"),
+            parsedresult=os.path.join(output_dir,
+                                      f"{log_file}_structured-{name}.csv"),
+        )
+        end_time = datetime.now()
+
+        time_difference = (end_time - start_time).total_seconds()
+
+        print(f"Took {time_difference} seconds to evaluate")
+
+        benchmark_result.append([dataset,
+                                 precision,
+                                 recall,
+                                 F1_measure,
+                                 accuracy,
+                                 time_difference_pre_processing,
+                                 time_difference])
+
+    print("\n=== Overall evaluation results ===")
+    df_result = pd.DataFrame(benchmark_result, columns=["Dataset",
+                                                        "precision",
+                                                        "recall",
+                                                        "F1_measure",
+                                                        "Accuracy",
+                                                        "Seconds_taken_pre_processing",
+                                                        "Seconds_taken_dataset"])
+    df_result.set_index("Dataset", inplace=True)
+    print(df_result)
+    df_result.to_csv(f"Logram_bechmark_result-{name}.csv", float_format="%.6f")
+
+
 input_dir = "../../../data/"  # The input directory of log file
 output_dir = "Logram_result/"  # The output directory of parsing results
 
+benchmark_settings_orig = {
+    "HDFS": {
+        "log_file": "HDFS/HDFS_full.log",
+        "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
+        "regex": [r"blk_-?\d+", r"(\d+\.){3}\d+(:\d+)?"],
+        "groupNum": 15,
+    },
+    "Zookeeper": {
+        "log_file": "Zookeeper/Zookeeper_full.log",
+        "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
+        "regex": [r"(/|)(\d+\.){3}\d+(:\d+)?"],
+        "groupNum": 46,
+    },
+    "Linux": {
+        "log_file": "Linux/Linux_full.log",
+        "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
+        "regex": [r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}"],
+        "groupNum": 25,
+    },
+    "Apache": {
+        "log_file": "Apache/Apache_full.log",
+        "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
+        "regex": [r"(\d+\.){3}\d+"],
+        "groupNum": 8,
+    },
+    "OpenSSH": {
+        "log_file": "OpenSSH/OpenSSH_full.log",
+        "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
+        "regex": [r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+"],
+        "groupNum": 40,
+    },
+}
+
 benchmark_settings = {
+    "HDFS": {
+        "log_file": "HDFS/HDFS_full.log",
+        "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
+        "regex": [
+            r"blk_(|-)[0-9]+",  # block id
+            # (?:...) non-capturing group
+            r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
+            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
+            r"(java\.\w+\.\w+Exception)",  # Exception regex
+            r"(?<=[^A-Za-z0-9])(\-?\+?\d+)(?=[^A-Za-z0-9])|[0-9]+$",
+        ],
+        "doubleThreshold": 15,
+        "triThreshold": 10,
+    },
+    "Zookeeper": {
+        "log_file": "Zookeeper/Zookeeper_full.log",
+        "log_format": "<Date> <Time> - <Level>  \\[<Node>:<Component>@<Id>\\] - <Content>",
+        "regex": [
+            r"(/|)(\d+\.){3}\d+(:\d+)?",
+            r"Notification time out: (\d)+",
+            # Notification: 3 (n.leader) 0x300000dcd (n.zxid) 0x1 (n.round) LOOKING (n.state) 3 (n.sid) 0x3 (n.peerEPoch) LOOKING (my state)
+            r"(\(\w+\.?\w+\))",
+            r"(\dx(?:\w|\d)+)",
+            r"(Notification: (\d))",
+            r"(Connection broken for id (\d)+ my id = (\d)+ error =(\w|\d)*)",
+            r"(Server environment:((?:\w|\.)+)=((?:\w|\d|/|-|\d|\<|\>)+))",
+        ],
+        "doubleThreshold": 15,
+        "triThreshold": 10,
+    },
+    "Linux": {
+        "log_file": "Linux/Linux_full.log",
+        "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
+        "regex": [
+            # Tue Aug  2 00:41:01 2005",
+            r"((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)+ (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:\s|\d){2} \d{2}:\d{2}:\d{2} \d{4})",
+            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
+            # Out of Memory: Killed process 14722 (httpd).
+            r"(?:Out of Memory: Killed process (\d)+ \((\w)+\)\.)",
+            # authentication failure; logname= uid=0 euid=0 tty=NODEVssh
+            # ruser= <*> user=root
+            r"(?:authentication failure; logname= uid=(\d))",
+            # gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0
+            r"(?:\w{1,3}id=(\d))",
+            # [<0212ebf3>] __alloc_pages+0x274/0x281
+            r"(\[\<(\d|\w)+\>\] (_|\w|\d|\+|\/)+)",
+            # r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}",
+
+        ],
+        "doubleThreshold": 120,
+        "triThreshold": 100,
+    },
+    "Apache": {
+        "log_file": "Apache/Apache_full.log",
+        "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
+        "regex": [
+            r"(\d+\.){3}\d+",
+            r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
+            # in scoreboard slot 0
+            r"(?:in scoreboard slot (\d){1,3})",
+            r"(?:mod_jk child workerEnv in error state (\d){1,2})",
+        ],
+        "doubleThreshold": 15,
+        "triThreshold": 10,
+    },
+    "OpenSSH": {
+        "log_file": "OpenSSH/OpenSSH_full.log",
+        "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
+        "regex": [
+            r"(?:Failed password for invalid user (\d\w)+ from (\d\w)+ port (\d)+ ssh2)"
+            r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+",
+        ],
+        "doubleThreshold": 88,
+        "triThreshold": 81,
+    },
+}
+
+# AI Regex
+benchmark_settings_AI = {
     "HDFS": {
         "log_file": "HDFS/HDFS_full.log",
         "log_format": "<Date> <Time> <Pid> <Level> <Component>: <Content>",
@@ -135,56 +307,6 @@ benchmark_settings = {
     },
 }
 
-benchmark_result = []
-for dataset, setting in benchmark_settings.items():
-    start_time = datetime.now()
-    print("\n=== Evaluation on %s ===" % dataset)
-    indir = os.path.join(input_dir, os.path.dirname(setting["log_file"]))
-    log_file = os.path.basename(setting["log_file"])
-
-    parser = LogParser(
-        log_format=setting["log_format"],
-        indir=indir,
-        outdir=output_dir,
-        rex=setting["regex"],
-        doubleThreshold=setting["doubleThreshold"],
-        triThreshold=setting["triThreshold"],
-    )
-    parser.parse(log_file)
-    end_time_pre_processing = datetime.now()
-    time_difference_pre_processing = (
-                end_time_pre_processing - start_time).total_seconds()
-
-    print(f"Took {time_difference_pre_processing} seconds to preprocess")
-
-    start_time = datetime.now()
-    print(f"Running benchmark for dataset {dataset}")
-    precision, recall, F1_measure, accuracy = evaluator.evaluate(
-        groundtruth=os.path.join(indir, log_file + "_structured.csv"),
-        parsedresult=os.path.join(output_dir, log_file + "_structured.csv"),
-    )
-    end_time = datetime.now()
-
-    time_difference = (end_time - start_time).total_seconds()
-
-    print(f"Took {time_difference} seconds to evaluate")
-
-    benchmark_result.append([dataset,
-                             precision,
-                             recall,
-                             F1_measure,
-                             accuracy,
-                             time_difference_pre_processing,
-                             time_difference])
-
-print("\n=== Overall evaluation results ===")
-df_result = pd.DataFrame(benchmark_result, columns=["Dataset",
-                                                    "precision",
-                                                    "recall",
-                                                    "F1_measure",
-                                                    "Accuracy",
-                                                    "Seconds_taken_pre_processing",
-                                                    "Seconds_taken_dataset"])
-df_result.set_index("Dataset", inplace=True)
-print(df_result)
-df_result.to_csv("Logram_bechmark_result.csv", float_format="%.6f")
+process_benchmark_setting(benchmark_settings, "mine")
+process_benchmark_setting(benchmark_settings_AI, "AI")
+process_benchmark_setting(benchmark_settings_orig, "orig")

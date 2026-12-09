@@ -38,7 +38,7 @@ class LogParser:
         self.log_format = log_format
         self.rex = rex
 
-    def parse(self, log_file_basename):
+    def parse(self, log_file_basename, name: str):
         log_file = os.path.join(self.indir, log_file_basename)
         print("Parsing file: " + log_file)
         (
@@ -57,5 +57,6 @@ class LogParser:
             self.outdir,
             log_file_basename,
             allMessageList,
+            name
         )
         print("Parsing done.")

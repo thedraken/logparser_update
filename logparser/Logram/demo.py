@@ -19,4 +19,4 @@ triThreshold = 10
 
 parser = LogParser(log_format, indir=input_dir, outdir=output_dir, rex=regex, 
                    doubleThreshold=doubleThreshold, triThreshold=triThreshold)
-parser.parse(log_file)
+parser.parse(log_file, "demo")
