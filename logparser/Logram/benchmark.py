@@ -56,40 +56,51 @@ benchmark_settings = {
     #     "doubleThreshold": 15,
     #     "triThreshold": 10,
     # },
-    "Linux": {
-        "log_file": "Linux/Linux_full.log",
-        "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
-        "regex": [
-            # Tue Aug  2 00:41:01 2005",
-            r"((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)+ (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:\s|\d){2} \d{2}:\d{2}:\d{2} \d{4})",
-            r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
-            # Out of Memory: Killed process 14722 (httpd).
-            r"(Out of Memory: Killed process (\d)+ \((\w)+\)\.)",
-            # authentication failure; logname= uid=0 euid=0 tty=NODEVssh
-            # ruser= <*> user=root
-            r"(authentication failure; logname= uid=(\d))",
-            # [<0212ebf3>] __alloc_pages+0x274/0x281
-            r"(\[\<(\d|\w)+\>\] (_|\w|\d|\+|\/)+)",
-            # r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}",
-
-        ],
-        "doubleThreshold": 120,
-        "triThreshold": 100,
-    },
+    # "Linux": {
+    #     "log_file": "Linux/Linux_full.log",
+    #     "log_format": "<Month> <Date> <Time> <Level> <Component>(\\[<PID>\\])?: <Content>",
+    #     "regex": [
+    #         # Tue Aug  2 00:41:01 2005",
+    #         r"((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)+ (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:\s|\d){2} \d{2}:\d{2}:\d{2} \d{4})",
+    #         r"(/|)([0-9]+\.){3}[0-9]+(:[0-9]+|)(:|)",  # IP
+    #         # Out of Memory: Killed process 14722 (httpd).
+    #         r"(?:Out of Memory: Killed process (\d)+ \((\w)+\)\.)",
+    #         # authentication failure; logname= uid=0 euid=0 tty=NODEVssh
+    #         # ruser= <*> user=root
+    #         r"(?:authentication failure; logname= uid=(\d))",
+    #         #gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0
+    #         r"(?:\w{1,3}id=(\d))",
+    #         # [<0212ebf3>] __alloc_pages+0x274/0x281
+    #         r"(\[\<(\d|\w)+\>\] (_|\w|\d|\+|\/)+)",
+    #         # r"(\d+\.){3}\d+", r"\d{2}:\d{2}:\d{2}",
+    #
+    #     ],
+    #     "doubleThreshold": 120,
+    #     "triThreshold": 100,
+    # },
     # "Apache": {
     #     "log_file": "Apache/Apache_full.log",
     #     "log_format": "\\[<Time>\\] \\[<Level>\\] <Content>",
-    #     "regex": [r"(\d+\.){3}\d+"],
+    #     "regex": [
+    #         r"(\d+\.){3}\d+",
+    #         r"(?:\/(?:\w|_|-|[0-9])+){2,}",  # directory
+    #         #in scoreboard slot 0
+    #         r"(?:in scoreboard slot (\d){1,3})",
+    #         r"(?:mod_jk child workerEnv in error state (\d){1,2})",
+    #     ],
     #     "doubleThreshold": 15,
     #     "triThreshold": 10,
     # },
-    # "OpenSSH": {
-    #     "log_file": "OpenSSH/OpenSSH_full.log",
-    #     "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
-    #     "regex": [r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+"],
-    #     "doubleThreshold": 88,
-    #     "triThreshold": 81,
-    # },
+    "OpenSSH": {
+        "log_file": "OpenSSH/OpenSSH_full.log",
+        "log_format": "<Date> <Day> <Time> <Component> sshd\\[<Pid>\\]: <Content>",
+        "regex": [
+            r"(?:Failed password for invalid user (\d\w)+ from (\d\w)+ port (\d)+ ssh2)"
+            r"(\d+\.){3}\d+", r"([\w-]+\.){2,}[\w-]+",
+        ],
+        "doubleThreshold": 88,
+        "triThreshold": 81,
+    },
 }
 
 benchmark_result = []
