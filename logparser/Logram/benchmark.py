@@ -25,10 +25,10 @@ import os
 import pandas as pd
 
 
-def process_benchmark_setting(benchmark_settings, name: str):
+def process_benchmark_setting(benchmark_settings_items, name: str):
     print(f"Processing benchmark setting: {name}")
     benchmark_result = []
-    for dataset, setting in benchmark_settings.items():
+    for dataset, setting in benchmark_settings_items.items():
         start_time = datetime.now()
         print("\n=== Evaluation on %s ===" % dataset)
         indir = os.path.join(input_dir, os.path.dirname(setting["log_file"]))
@@ -51,7 +51,7 @@ def process_benchmark_setting(benchmark_settings, name: str):
 
         start_time = datetime.now()
         print(f"Running benchmark for dataset {dataset} and {name}")
-        precision, recall, F1_measure, accuracy = evaluator.evaluate(
+        precision, recall, f1_measure, accuracy = evaluator.evaluate(
             groundtruth=os.path.join(indir,
                                      f"{log_file}_structured.csv"),
             parsedresult=os.path.join(output_dir,
@@ -66,22 +66,23 @@ def process_benchmark_setting(benchmark_settings, name: str):
         benchmark_result.append([dataset,
                                  precision,
                                  recall,
-                                 F1_measure,
+                                 f1_measure,
                                  accuracy,
                                  time_difference_pre_processing,
                                  time_difference])
 
     print("\n=== Overall evaluation results ===")
-    df_result = pd.DataFrame(benchmark_result, columns=["Dataset",
+    df_result = pd.DataFrame(benchmark_result, columns=["dataset",
                                                         "precision",
                                                         "recall",
-                                                        "F1_measure",
-                                                        "Accuracy",
-                                                        "Seconds_taken_pre_processing",
-                                                        "Seconds_taken_dataset"])
+                                                        "f1_measure",
+                                                        "accuracy",
+                                                        "seconds_taken_pre_processing",
+                                                        "seconds_taken_dataset"])
     df_result.set_index("Dataset", inplace=True)
     print(df_result)
-    df_result.to_csv(f"Logram_bechmark_result-{name}.csv", float_format="%.6f")
+    df_result.to_csv(f"Logram_benchmark_result-{name}.csv",
+                     float_format="%.6f")
 
 
 input_dir = "../../../data/"  # The input directory of log file
